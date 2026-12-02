@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from 'next/link';
 import {
   Card,
   CardContent,
@@ -6,8 +6,8 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { RegisterForm } from "./register-form";
+} from '@/components/ui/card';
+import { RegisterForm } from './register-form';
 
 export function RegisterCard() {
   return (
