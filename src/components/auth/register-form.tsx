@@ -16,6 +16,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { registerAction } from '@/actions/auth';
+import type { ActionResult } from '@/types/action';
 import {
   registerSchema,
   type RegisterFormValues,
@@ -50,7 +51,19 @@ export function RegisterForm() {
 
   function onSubmit(data: RegisterInput) {
     startTransition(async () => {
-      const result = await registerAction(data);
+      let result: ActionResult;
+      try {
+        result = await registerAction(data);
+      } catch (error) {
+        // The call to the Next.js server itself failed: the network dropped,
+        // the server is down or restarting, or the action threw. Uncaught,
+        // this would bubble to the error boundary and replace the page.
+        console.error('registerAction call failed', error);
+        form.setError('root', {
+          message: 'Something went wrong. Check your connection and try again.',
+        });
+        return;
+      }
       if (result.ok) {
         // TODO: go to the next page once the action calls the API.
         return;
