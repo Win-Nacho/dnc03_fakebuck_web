@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Sans_Thai } from "next/font/google";
+import { cn } from "@/lib/utils";
 import "./globals.css";
 
 const plexSans = IBM_Plex_Sans({
@@ -20,10 +21,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${plexSans.variable} ${plexSansThai.variable}`}
-    >
+    <html lang="en" className={cn(plexSans.variable, plexSansThai.variable)}>
       <body>{children}</body>
     </html>
   );
