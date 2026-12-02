@@ -8,6 +8,7 @@ import {
   SettingsIcon,
   type LucideIcon,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { logoutAction } from '@/actions/auth';
@@ -82,7 +83,11 @@ export function AccountMenuDropdown({
         {account && (
           <>
             <DropdownMenuGroup>
-              <DropdownMenuItem className="gap-3 p-2">
+              {/* Closes the menu and navigates, like any item. */}
+              <DropdownMenuItem
+                className="gap-3 p-2"
+                render={<Link href="/profile" />}
+              >
                 <AccountAvatar account={account} size="default" />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate font-semibold">{account.name}</span>
