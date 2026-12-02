@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CircleAlertIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -46,6 +47,7 @@ export function RegisterForm() {
   // finishes, unlike `formState.isSubmitting`, so the button can't be
   // clicked again while the next page loads.
   const [isPending, startTransition] = useTransition();
+  const router = useRouter();
   // Errors that belong to no single field (`formError` from the action).
   const rootError = form.formState.errors.root?.message;
 
@@ -65,7 +67,10 @@ export function RegisterForm() {
         return;
       }
       if (result.ok) {
-        // TODO: go to the next page once the action calls the API.
+        // Inside the transition, so the button stays pending until the
+        // login page has loaded. (Redirecting with `redirect()` in the
+        // action would reject the call above and need `unstable_rethrow`.)
+        router.push('/login');
         return;
       }
       for (const name of fieldNames) {
