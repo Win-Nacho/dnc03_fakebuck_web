@@ -1,9 +1,10 @@
 'use server';
 
 import { z } from 'zod';
-import { registerUser } from '@/api/auth';
+import { loginUser, registerUser } from '@/api/auth';
 import { ApiError, toFieldErrors } from '@/lib/api';
-import { registerSchema } from '@/schemas/auth';
+import { createSession } from '@/lib/session';
+import { loginSchema, registerSchema } from '@/schemas/auth';
 import type { ActionResult } from '@/types/action';
 
 /** First message per field from a failed zod parse. */
@@ -20,14 +21,18 @@ function zodFieldErrors(error: z.ZodError): Record<string, string> {
   return fields;
 }
 
-/** Turns an API failure into errors the sign-up form can show. */
-function registerErrorResult(error: ApiError): ActionResult {
+/** Result for input that failed the schema. */
+function invalidInputResult(error: z.ZodError): ActionResult {
+  const fieldErrors = zodFieldErrors(error);
+  // A body that isn't an object has no field to point at.
+  return Object.keys(fieldErrors).length > 0
+    ? { ok: false, fieldErrors }
+    : { ok: false, formError: 'Invalid form data. Please try again.' };
+}
+
+/** API errors every form handles the same way. */
+function commonApiErrorResult(error: ApiError, action: string): ActionResult {
   switch (error.code) {
-    case 'EMAIL_ALREADY_REGISTERED':
-      return {
-        ok: false,
-        fieldErrors: { email: 'This email is already registered' },
-      };
     case 'VALIDATION_FAILED': {
       const fieldErrors = toFieldErrors(error);
       return Object.keys(fieldErrors).length > 0
@@ -40,7 +45,7 @@ function registerErrorResult(error: ApiError): ActionResult {
         formError: 'Cannot reach the server. Please try again.',
       };
     default:
-      console.error('registerAction failed', error);
+      console.error(`${action} failed`, error);
       return {
         ok: false,
         formError: 'Something went wrong. Please try again.',
@@ -58,11 +63,7 @@ function registerErrorResult(error: ApiError): ActionResult {
 export async function registerAction(values: unknown): Promise<ActionResult> {
   const parsed = registerSchema.safeParse(values);
   if (!parsed.success) {
-    const fieldErrors = zodFieldErrors(parsed.error);
-    // A body that isn't an object has no field to point at.
-    return Object.keys(fieldErrors).length > 0
-      ? { ok: false, fieldErrors }
-      : { ok: false, formError: 'Invalid form data. Please try again.' };
+    return invalidInputResult(parsed.error);
   }
 
   try {
@@ -73,6 +74,39 @@ export async function registerAction(values: unknown): Promise<ActionResult> {
     if (!(error instanceof ApiError)) {
       throw error;
     }
-    return registerErrorResult(error);
+    if (error.code === 'EMAIL_ALREADY_REGISTERED') {
+      return {
+        ok: false,
+        fieldErrors: { email: 'This email is already registered' },
+      };
+    }
+    return commonApiErrorResult(error, 'registerAction');
+  }
+}
+
+/**
+ * Validates the login form, checks the credentials with the API and stores
+ * the access token in an httpOnly cookie. The form navigates on success.
+ */
+export async function loginAction(values: unknown): Promise<ActionResult> {
+  const parsed = loginSchema.safeParse(values);
+  if (!parsed.success) {
+    return invalidInputResult(parsed.error);
+  }
+
+  try {
+    const { accessToken, expiresIn } = await loginUser(parsed.data);
+    await createSession(accessToken, expiresIn);
+    return { ok: true };
+  } catch (error) {
+    if (!(error instanceof ApiError)) {
+      throw error;
+    }
+    if (error.code === 'INVALID_CREDENTIALS') {
+      // One message for both cases, as the API does: saying which field is
+      // wrong would reveal whether the email has an account.
+      return { ok: false, formError: 'Incorrect email or password.' };
+    }
+    return commonApiErrorResult(error, 'loginAction');
   }
 }
