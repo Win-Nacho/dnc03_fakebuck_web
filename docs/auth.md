@@ -48,19 +48,31 @@ proxy.ts → เจอ cookie → แสดง /
 - เป็น **optimistic check**: ดูแค่ว่ามี cookie ไม่ได้ตรวจว่า token ถูกต้อง เพราะ API ยังไม่มี endpoint ให้ตรวจ และ Proxy ทำงานทุก request (รวม prefetch) จึงไม่ควรเรียก API
 - การตรวจจริงคือตอนเรียก API ด้วย token ถ้า token ใช้ไม่ได้ API จะตอบ 401
 
+## ผู้ใช้ปัจจุบัน
+
+- `getCurrentUser()` (`src/lib/current-user.ts`) อ่าน token จาก cookie แล้วเรียก `GET /auth/me` คืน `User` หรือ `null`
+- **ไม่ throw เลย**: ไม่มี cookie, token ใช้ไม่ได้ (401) หรือ API ล่ม ได้ `null` ทั้งหมด header จึงทำให้ทั้งหน้าพังไม่ได้ (401 ไม่ log, error อื่น `console.error`)
+- ครอบด้วย `cache()` ของ React เรียกหลายที่ใน request เดียวยิง API ครั้งเดียว
+- อ่าน cookie จึงต้องอยู่ใต้ `<Suspense>` (Cache Components) เช่น `AccountMenu` ใน header
+
+## Logout
+
+- กด avatar ที่ header → เมนูบัญชี → "ออกจากระบบ"
+- `logoutAction` ลบ cookie แล้วฟอร์ม/เมนูเรียก `router.push('/login')` ใน transition เดียวกัน ระหว่างนั้นเมนูค้างไว้และแสดง spinner ถ้าเรียก action ไม่สำเร็จจะเปลี่ยนข้อความเป็น "ออกจากระบบไม่สำเร็จ ลองอีกครั้ง"
+- ถ้า cookie มีแต่ token ใช้ไม่ได้ header แสดง avatar ทั่วไป เมนูไม่มีส่วนชื่อผู้ใช้ แต่ยังออกจากระบบได้
+
 ## การตัดสินใจที่ทำไปโดยยังไม่ได้ถามเจ้าของโปรเจกต์
 
 1. **ทุกหน้าต้อง login โดยปริยาย** (เหมือน Facebook) แทนการระบุทีละหน้า หน้าใหม่จึงถูกป้องกันอัตโนมัติ ถ้าต้องการหน้าสาธารณะให้เพิ่มใน `PUBLIC_PATHS`
-2. **ไม่เด้งคนที่ login แล้วออกจาก `/login` และ `/register`** เพราะยังไม่มี logout ถ้าเด้งออก ผู้ใช้จะกลับไปหน้า login ไม่ได้เลยจนกว่า cookie หมดอายุ
+2. **ไม่เด้งคนที่ login แล้วออกจาก `/login` และ `/register`** ตอนตัดสินใจยังไม่มี logout ตอนนี้มีแล้ว จะเพิ่มการเด้งใน `proxy.ts` ก็ได้
 3. **รหัสผิดแสดงเป็น Alert ข้อความเดียว** ไม่ชี้ว่า email หรือรหัสผ่านผิด เพื่อไม่บอกว่า email นี้มีบัญชีหรือไม่ (API ก็ตอบแบบนี้)
 4. **เปลี่ยนหน้าด้วย `router.push('/')` ฝั่ง client** ตาม convention เดียวกับ register
-5. **ไม่ได้เก็บข้อมูล `user` จาก response login** API ยังไม่มี endpoint ดึงข้อมูลผู้ใช้จาก token ถ้าต้องแสดงชื่อบนหน้า home ต้องเพิ่ม `GET /auth/me` (หรือคล้ายกัน) ที่ API ก่อน
+5. **ไม่ได้เก็บข้อมูล `user` จาก response login** ข้อมูลผู้ใช้ดึงใหม่จาก `GET /auth/me` ผ่าน `getCurrentUser()` (ดูหัวข้อผู้ใช้ปัจจุบัน)
 6. **ใช้กฎรหัสผ่านเดียวกับตอนสมัครในฟอร์ม login** ตามที่ API ตรวจ (8–128 ตัว, `A-Z a-z 0-9 * _ !`)
 
 ## ยังไม่ได้ทำ / ข้อควรระวัง
 
-- **Logout**: ยังไม่มีปุ่มและ action มี `deleteSession()` เตรียมไว้แล้ว
-- **API ยังไม่มี JWT guard**: ยังไม่มี endpoint ไหนที่ต้องใช้ token จึงยังไม่มีการส่ง `Authorization` header จาก web เลย
+- **Logout ไม่ได้ยกเลิก token ที่ API**: API ไม่มี logout (JWT แบบ stateless) ถ้า token ถูกคัดลอกไปก่อน logout จะยังใช้ได้จนหมดอายุ
 - **ไม่มี refresh token**: token อายุ `JWT_EXPIRES_IN` (ค่าตั้งต้น 3600 วินาที) หมดแล้ว cookie หายและต้อง login ใหม่
 - **ลิงก์ "Forgotten password?"** ไป `/forgot-password` ซึ่งยังไม่มี และตอนนี้ Proxy จะเด้งคนที่ยังไม่ login ไป `/login`
 - **path ที่มีจุด (`.`) ไม่ผ่าน Proxy**: `matcher` ข้ามไฟล์อย่าง `favicon.ico` ด้วยการข้ามทุก path ที่มีจุด ถ้าวันหลังมี route แบบ `/u/john.doe` ต้องแก้ matcher

@@ -22,10 +22,11 @@ src/
 ├── components/
 │   ├── ui/              component จาก shadcn (สร้างด้วย CLI แก้ได้แต่ระวัง)
 │   ├── auth/            component ของ feature เช่น register-card, register-form
-│   └── brand/           logo และของที่ใช้ทั้งเว็บ
+│   ├── brand/           logo และของที่ใช้ทั้งเว็บ
+│   └── layout/          header ของหน้าที่ login แล้ว และเมนูบัญชี
 ├── actions/             Server Actions ('use server') แยกไฟล์ตาม feature
 ├── api/                 ฟังก์ชันเรียก NestJS ทีละ endpoint (server-only)
-├── lib/                 api.ts (axios client), session.ts (cookie), session-cookie.ts, utils.ts
+├── lib/                 api.ts (axios client), session.ts (cookie), session-cookie.ts, current-user.ts, utils.ts
 ├── schemas/             zod schema ของฟอร์ม
 ├── types/               type ที่ใช้ร่วมกัน (ไม่มี runtime code)
 └── proxy.ts             ตรวจ cookie ก่อนเข้าทุกหน้า (ดู docs/auth.md)
