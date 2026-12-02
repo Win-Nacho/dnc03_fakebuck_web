@@ -6,11 +6,12 @@ import type { ApiSuccess } from '@/types/api';
 import type { User } from '@/types/user';
 
 /**
- * Creates an account. Does not sign the user in.
+ * `POST /auth/register`: creates an account. Does not sign the user in.
  *
- * @throws {ApiError} e.g. 409 `EMAIL_ALREADY_REGISTERED`, 400 `VALIDATION_FAILED`.
+ * @throws {ApiError} e.g. 409 `EMAIL_ALREADY_REGISTERED`, 400 `VALIDATION_FAILED`,
+ * 503 `API_UNREACHABLE`.
  */
-export async function register(input: RegisterInput): Promise<User> {
+export async function registerUser(input: RegisterInput): Promise<User> {
   const res = await api.post<ApiSuccess<User>>('/auth/register', input);
   return res.data.data;
 }
