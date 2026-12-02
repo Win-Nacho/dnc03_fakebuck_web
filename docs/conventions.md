@@ -25,9 +25,10 @@ src/
 │   └── brand/           logo และของที่ใช้ทั้งเว็บ
 ├── actions/             Server Actions ('use server') แยกไฟล์ตาม feature
 ├── api/                 ฟังก์ชันเรียก NestJS ทีละ endpoint (server-only)
-├── lib/                 api.ts (axios client), utils.ts
+├── lib/                 api.ts (axios client), session.ts (cookie), session-cookie.ts, utils.ts
 ├── schemas/             zod schema ของฟอร์ม
-└── types/               type ที่ใช้ร่วมกัน (ไม่มี runtime code)
+├── types/               type ที่ใช้ร่วมกัน (ไม่มี runtime code)
+└── proxy.ts             ตรวจ cookie ก่อนเข้าทุกหน้า (ดู docs/auth.md)
 ```
 
 ## การไหลของข้อมูล (BFF)
@@ -47,11 +48,11 @@ lib/api.ts             server-only   axios, baseURL จาก API_URL, แปล
 NestJS (API_URL)
 ```
 
-| ชั้น          | ทำ                                                                          | ห้ามทำ                                                 |
-| ----------- | --------------------------------------------------------------------------- | ----------------------------------------------------- |
-| **action**  | `safeParse` input อีกรอบ, เรียก api layer, แปลง error ให้ฟอร์ม, (ภายหลัง) cookie | รู้ path ของ API, แกะ `res.data.data`                   |
-| **api**     | เรียก endpoint เดียว, คืน payload ที่แกะ `data` แล้ว, throw `ApiError`            | import React, อ่าน cookie เอง, จัดการข้อความ error ให้ผู้ใช้ |
-| **lib/api** | ตั้งค่า axios, แปลง error ทุกแบบเป็น `ApiError`                                  | รู้จัก endpoint ใด endpoint หนึ่ง                          |
+| ชั้น          | ทำ                                                                               | ห้ามทำ                                                 |
+| ----------- | -------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| **action**  | `safeParse` input อีกรอบ, เรียก api layer, แปลง error ให้ฟอร์ม, ตั้ง/ลบ session cookie | รู้ path ของ API, แกะ `res.data.data`                   |
+| **api**     | เรียก endpoint เดียว, คืน payload ที่แกะ `data` แล้ว, throw `ApiError`                 | import React, อ่าน cookie เอง, จัดการข้อความ error ให้ผู้ใช้ |
+| **lib/api** | ตั้งค่า axios, แปลง error ทุกแบบเป็น `ApiError`                                       | รู้จัก endpoint ใด endpoint หนึ่ง                          |
 
 ## การตั้งชื่อและ export
 
@@ -140,6 +141,16 @@ NestJS (API_URL)
 - ใช้ `api.<method><ApiSuccess<T>>(path, body)` แล้วคืน `res.data.data`
 - error ทุกแบบมาเป็น `ApiError` (`status`, `code`, `message`, `details`); ต่อ API ไม่ได้คือ `503 API_UNREACHABLE`
 - type ของ response อยู่ใน `src/types/` (เช่น `User`) ให้ตรงกับเอกสารใน `api/docs/api/`
+
+## Session และหน้าที่ต้อง login
+
+รายละเอียดอยู่ใน [auth.md](./auth.md) สรุปกฎ:
+
+- access token เก็บใน cookie `access_token` แบบ httpOnly เท่านั้น อ่าน/เขียนผ่าน `src/lib/session.ts` (`createSession`, `getAccessToken`, `deleteSession`) ห้ามส่ง token ไปให้ client component
+- ตั้งหรือลบ cookie ได้แค่ใน Server Action หรือ Route Handler
+- ทุกหน้าต้อง login ยกเว้นที่อยู่ใน `PUBLIC_PATHS` ของ `src/proxy.ts` หน้าใหม่ที่ไม่ต้อง login ต้องเพิ่มในรายการนี้
+- Proxy เช็กแค่ว่ามี cookie ไม่ได้ตรวจ token การเรียก API ที่ต้อง login ต้องแนบ token จาก `getAccessToken()` และจัดการ 401 เสมอ
+- ไฟล์ที่ `proxy.ts` import ห้ามมี `import 'server-only'` (Proxy ไม่ได้ build เป็น Server Component)
 
 ## Caching
 

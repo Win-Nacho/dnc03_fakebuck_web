@@ -33,8 +33,8 @@ const defaultValues: RegisterFormValues = {
 const fieldNames = Object.keys(defaultValues) as (keyof RegisterFormValues)[];
 
 /**
- * Validates in the browser with `registerSchema`, then again on the server
- * through `registerAction`. Not connected to the API yet.
+ * Validates in the browser with `registerSchema`, then `registerAction`
+ * validates again and creates the account. Goes to /login on success.
  */
 export function RegisterForm() {
   const form = useForm<RegisterFormValues, unknown, RegisterInput>({
