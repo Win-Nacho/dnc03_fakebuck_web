@@ -1,63 +1,161 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useTransition } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+import { registerAction } from '@/actions/auth';
+import {
+  registerSchema,
+  type RegisterFormValues,
+  type RegisterInput,
+} from '@/schemas/auth';
 
-/** UI only: no validation or API call yet. Fields match the API's register body. */
+const defaultValues: RegisterFormValues = {
+  displayName: '',
+  email: '',
+  password: '',
+};
+
+const fieldNames = Object.keys(defaultValues) as (keyof RegisterFormValues)[];
+
+/**
+ * Validates in the browser with `registerSchema`, then again on the server
+ * through `registerAction`. Not connected to the API yet.
+ */
 export function RegisterForm() {
+  const form = useForm<RegisterFormValues, unknown, RegisterInput>({
+    resolver: zodResolver(registerSchema),
+    defaultValues,
+    // Check a field when the user leaves it, then on every change after that.
+    mode: 'onTouched',
+  });
+  // Stays true until the action returns *and* any navigation it starts
+  // finishes, unlike `formState.isSubmitting`, so the button can't be
+  // clicked again while the next page loads.
+  const [isPending, startTransition] = useTransition();
+
+  function onSubmit(data: RegisterInput) {
+    startTransition(async () => {
+      const result = await registerAction(data);
+      if (result.ok) {
+        // TODO: go to the next page once the action calls the API.
+        return;
+      }
+      for (const name of fieldNames) {
+        const message = result.fieldErrors?.[name];
+        if (message) {
+          form.setError(name, { message });
+        }
+      }
+      if (result.formError) {
+        form.setError('root', { message: result.formError });
+      }
+    });
+  }
+
   return (
-    <form>
-      <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor="displayName" className="sr-only">
-            Display name
-          </FieldLabel>
-          <Input
-            id="displayName"
+    <form
+      onSubmit={form.handleSubmit(onSubmit)}
+      noValidate
+      aria-busy={isPending}
+    >
+      {/* Disables every input and the button at once while pending. */}
+      <fieldset disabled={isPending}>
+        <FieldGroup>
+          <Controller
             name="displayName"
-            placeholder="Display name (optional)"
-            autoComplete="name"
-            maxLength={50}
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field
+                data-invalid={fieldState.invalid}
+                data-disabled={isPending}
+              >
+                <FieldLabel htmlFor={field.name} className="sr-only">
+                  Display name
+                </FieldLabel>
+                <Input
+                  {...field}
+                  id={field.name}
+                  placeholder="Display name (optional)"
+                  autoComplete="name"
+                  aria-invalid={fieldState.invalid}
+                />
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
           />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="email" className="sr-only">
-            Email
-          </FieldLabel>
-          <Input
-            id="email"
+          <Controller
             name="email"
-            type="email"
-            placeholder="Email address"
-            autoComplete="email"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field
+                data-invalid={fieldState.invalid}
+                data-disabled={isPending}
+              >
+                <FieldLabel htmlFor={field.name} className="sr-only">
+                  Email
+                </FieldLabel>
+                <Input
+                  {...field}
+                  id={field.name}
+                  type="email"
+                  placeholder="Email address"
+                  autoComplete="email"
+                  aria-invalid={fieldState.invalid}
+                />
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
           />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="password" className="sr-only">
-            New password
-          </FieldLabel>
-          <Input
-            id="password"
+          <Controller
             name="password"
-            type="password"
-            placeholder="New password"
-            autoComplete="new-password"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field
+                data-invalid={fieldState.invalid}
+                data-disabled={isPending}
+              >
+                <FieldLabel htmlFor={field.name} className="sr-only">
+                  New password
+                </FieldLabel>
+                <Input
+                  {...field}
+                  id={field.name}
+                  type="password"
+                  placeholder="New password"
+                  autoComplete="new-password"
+                  aria-invalid={fieldState.invalid}
+                />
+                {fieldState.invalid ? (
+                  <FieldError errors={[fieldState.error]} />
+                ) : (
+                  <FieldDescription>
+                    8–128 characters: letters, numbers, and * _ !
+                  </FieldDescription>
+                )}
+              </Field>
+            )}
           />
-          <FieldDescription>
-            8–128 characters: letters, numbers, and * _ !
-          </FieldDescription>
-        </Field>
-        <p className="text-xs text-muted-foreground">
-          By clicking Sign Up, you agree to our Terms and Privacy Policy.
-        </p>
-        <Button type="submit" size="lg" className="w-full">
-          Sign Up
-        </Button>
-      </FieldGroup>
+          <p className="text-xs text-muted-foreground">
+            By clicking Sign Up, you agree to our Terms and Privacy Policy.
+          </p>
+          <FieldError errors={[form.formState.errors.root]} />
+          <Button type="submit" size="lg" className="w-full">
+            {isPending && <Spinner data-icon="inline-start" />}
+            {isPending ? 'Signing up…' : 'Sign Up'}
+          </Button>
+        </FieldGroup>
+      </fieldset>
     </form>
   );
 }
