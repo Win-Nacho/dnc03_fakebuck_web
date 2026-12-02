@@ -5,6 +5,6 @@ export type ActionResult =
       ok: false;
       /** Errors to show under a field, keyed by field name. */
       fieldErrors?: Record<string, string>;
-      /** An error that belongs to no single field, shown above the button. */
+      /** An error that belongs to no single field, shown in an Alert atop the form. */
       formError?: string;
     };
