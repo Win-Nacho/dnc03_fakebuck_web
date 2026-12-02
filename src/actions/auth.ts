@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { loginUser, registerUser } from '@/api/auth';
 import { ApiError, toFieldErrors } from '@/lib/api';
-import { createSession } from '@/lib/session';
+import { createSession, deleteSession } from '@/lib/session';
 import { loginSchema, registerSchema } from '@/schemas/auth';
 import type { ActionResult } from '@/types/action';
 
@@ -109,4 +109,14 @@ export async function loginAction(values: unknown): Promise<ActionResult> {
     }
     return commonApiErrorResult(error, 'loginAction');
   }
+}
+
+/**
+ * Signs out by deleting the session cookie. The API has no logout (its
+ * tokens are stateless JWTs), so a copied token stays valid until it
+ * expires. The caller navigates to /login.
+ */
+export async function logoutAction(): Promise<ActionResult> {
+  await deleteSession();
+  return { ok: true };
 }

@@ -27,3 +27,16 @@ export async function loginUser(input: LoginInput): Promise<LoginResult> {
   const res = await api.post<ApiSuccess<LoginResult>>('/auth/login', input);
   return res.data.data;
 }
+
+/**
+ * `GET /auth/me`: the user who owns `accessToken`, loaded fresh by the API.
+ *
+ * @throws {ApiError} 401 `UNAUTHENTICATED` / `INVALID_TOKEN` / `TOKEN_EXPIRED`,
+ * 503 `API_UNREACHABLE`.
+ */
+export async function getMe(accessToken: string): Promise<User> {
+  const res = await api.get<ApiSuccess<User>>('/auth/me', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  return res.data.data;
+}
