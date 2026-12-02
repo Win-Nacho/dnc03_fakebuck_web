@@ -1,8 +1,10 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { CircleAlertIcon } from 'lucide-react';
 import { useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
   Field,
@@ -43,6 +45,8 @@ export function RegisterForm() {
   // finishes, unlike `formState.isSubmitting`, so the button can't be
   // clicked again while the next page loads.
   const [isPending, startTransition] = useTransition();
+  // Errors that belong to no single field (`formError` from the action).
+  const rootError = form.formState.errors.root?.message;
 
   function onSubmit(data: RegisterInput) {
     startTransition(async () => {
@@ -72,6 +76,13 @@ export function RegisterForm() {
       {/* Disables every input and the button at once while pending. */}
       <fieldset disabled={isPending}>
         <FieldGroup>
+          {rootError && (
+            <Alert variant="destructive">
+              <CircleAlertIcon />
+              <AlertTitle>Couldn&apos;t create your account</AlertTitle>
+              <AlertDescription>{rootError}</AlertDescription>
+            </Alert>
+          )}
           <Controller
             name="displayName"
             control={form.control}
@@ -149,7 +160,6 @@ export function RegisterForm() {
           <p className="text-xs text-muted-foreground">
             By clicking Sign Up, you agree to our Terms and Privacy Policy.
           </p>
-          <FieldError errors={[form.formState.errors.root]} />
           <Button type="submit" size="lg" className="w-full">
             {isPending && <Spinner data-icon="inline-start" />}
             {isPending ? 'Signing up…' : 'Sign Up'}
