@@ -23,7 +23,8 @@ src/
 │   ├── ui/              component จาก shadcn (สร้างด้วย CLI แก้ได้แต่ระวัง)
 │   ├── auth/            component ของ feature เช่น register-card, register-form
 │   ├── brand/           logo และของที่ใช้ทั้งเว็บ
-│   └── layout/          header ของหน้าที่ login แล้ว และเมนูบัญชี
+│   ├── layout/          header ของหน้าที่ login แล้ว และเมนูบัญชี
+│   └── profile/         ส่วนของหน้า profile (cover, header, intro)
 ├── actions/             Server Actions ('use server') แยกไฟล์ตาม feature
 ├── api/                 ฟังก์ชันเรียก NestJS ทีละ endpoint (server-only)
 ├── lib/                 api.ts (axios client), session.ts (cookie), session-cookie.ts, current-user.ts, utils.ts
